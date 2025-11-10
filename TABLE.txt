@@ -1,0 +1,72 @@
+CREATE TABLE qr_requests (
+    request_id INT AUTO_INCREMENT PRIMARY KEY,             -- Unique identifier for each request
+    NAME VARCHAR(255) NOT NULL,                            -- Account Holder name for QR request
+    address VARCHAR(255) NOT NULL,                         -- Account Holder address for QR request
+    pan VARCHAR(15) NOT NULL UNIQUE,                       -- Account Holder PAN number
+    branch_code VARCHAR(10) NOT NULL,                      -- Account Holder branch code
+    maincode VARCHAR(20) NOT NULL,                         -- Account number of QR request
+    requested_by VARCHAR(25) DEFAULT NULL,                 -- Username of the requester
+    recommended_by VARCHAR(25) DEFAULT NULL,               -- Username of the recommender
+    rejected_by VARCHAR(25) DEFAULT NULL,                  -- Username of the rejecter
+    approved_by VARCHAR(25) DEFAULT NULL,                  -- Username of the approver
+    STATUS ENUM('Pending','Recommended', 'Approved', 'Rejected', 'Cancelled') DEFAULT 'Pending', -- Status of the request
+    upload1 VARCHAR(255) DEFAULT NULL,                     -- File path for first upload
+    upload2 VARCHAR(255) DEFAULT NULL,                     -- File path for second upload
+    upload3 VARCHAR(255) DEFAULT NULL,                     -- File path for third upload
+    remarks TEXT DEFAULT NULL,                             -- Remarks provided by the requester
+    request_date DATETIME DEFAULT CURRENT_TIMESTAMP,       -- Timestamp of the request
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,         -- Record creation timestamp
+    recommend_at DATETIME DEFAULT NULL,         -- recommended timestamp
+    approved_at DATETIME DEFAULT NULL,          -- approved timestamp
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP -- Last update timestamp
+);
+
+
+CREATE TABLE qr_approval_flow (
+    approval_id INT AUTO_INCREMENT PRIMARY KEY,                  -- Unique identifier for each approval action
+    request_id INT NOT NULL,                                     -- QR request ID (foreign key)
+    approver_id INT NOT NULL,                                    -- User ID of the approver
+    ROLE ENUM('Approver', 'Checker', 'Maker', 'Admin') NOT NULL,    -- Role of the approver
+    approval_status ENUM('Pending', 'Approved', 'Rejected') DEFAULT 'Pending', -- Approval status
+    approval_date DATETIME DEFAULT NULL,                         -- Date of approval/rejection
+    comments TEXT DEFAULT NULL,                                  -- Approver's comments
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,               -- Record creation timestamp
+    FOREIGN KEY (request_id) REFERENCES qr_requests(request_id), -- Link to QR requests
+    FOREIGN KEY (approver_id) REFERENCES USER(UserID)            -- Link to users table
+);
+
+
+SELECT * FROM qr_approval_flow
+
+CREATE TABLE notifications (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,    -- Unique identifier for the notification
+    request_id INT NOT NULL,                           -- QR request ID (foreign key)
+    recipient_id INT NOT NULL,                         -- User ID of the recipient
+    message TEXT NOT NULL,                             -- Notification message
+    method ENUM('Email', 'SMS') NOT NULL,              -- Notification method
+    STATUS ENUM('Sent', 'Failed') DEFAULT 'Sent',      -- Notification status
+    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,        -- Notification timestamp
+    FOREIGN KEY (request_id) REFERENCES qr_requests(request_id), -- Link to QR requests
+    FOREIGN KEY (recipient_id) REFERENCES USER(UserID) -- Link to users table
+);
+
+CREATE TABLE Attachments (
+    AttachmentID INT AUTO_INCREMENT PRIMARY KEY,  -- Unique identifier for the attachment
+    FileName VARCHAR(255) NOT NULL,               -- Name of the file
+    FileType VARCHAR(50) NOT NULL,                -- Type of the file (e.g., pdf, jpg, png)
+    FileSize INT NOT NULL,                        -- Size of the file in bytes
+    FilePath TEXT NOT NULL,                       -- Location or path of the file (using TEXT for large paths)
+    UploadDate DATETIME DEFAULT CURRENT_TIMESTAMP, -- Date and time the file was uploaded
+    UploadedBy VARCHAR(100),                      -- Name or ID of the uploader
+    IsDeleted TINYINT(1) DEFAULT 0                -- Soft delete flag (0: active, 1: deleted)
+);
+
+
+-- Disable foreign key checks
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- Drop the `qr_requests` table
+DROP TABLE qr_requests;
+
+-- Re-enable foreign key checks
+SET FOREIGN_KEY_CHECKS = 1;
